@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Hoops: 6 & 7 Digit Duel</title>
+    <style>
+        :root {
+            --p1-color: #3867d6;
+            --p2-color: #f7b731;
+            --court-color: #d1a170;
+            --bg-color: #1e272e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 40px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: #2f3542;
+            padding: 10px 40px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border: 2px solid #57606f;
+        }
+
+        /* Basketball Arena */
+        .court {
+            position: relative;
+            width: 900px;
+            height: 400px;
+            background-color: var(--court-color);
+            border: 6px solid #fff;
+            border-radius: 4px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, transparent 60px, #fff 60px, #fff 64px, transparent 64px),
+                linear-gradient(to right, transparent 447px, #fff 447px, #fff 453px, transparent 453px);
+        }
+
+        /* 3-Point Lines */
+        .court::before {
+            content: '';
+            position: absolute;
+            top: 50px; left: -6px;
+            width: 140px; height: 300px;
+            border: 6px solid #fff;
+            border-radius: 0 150px 150px 0;
+            pointer-events: none;
+        }
+
+        .court::after {
+            content: '';
+            position: absolute;
+            top: 50px; right: -6px;
+            width: 140px; height: 300px;
+            border: 6px solid #fff;
+            border-radius: 150px 0 0 150px;
+            pointer-events: none;
+        }
+
+        /* Hoops */
+        .hoop-structure {
+            position: absolute;
+            bottom: 140px;
+            width: 40px;
+            height: 120px;
+        }
+        #left-hoop { left: 10px; border-right: 4px solid #fff; }
+        #right-hoop { right: 10px; border-left: 4px solid #fff; }
+
+        .rim {
+            position: absolute;
+            top: 30px;
+            width: 25px;
+            height: 8px;
+            border: 3px solid #ff4757;
+            border-radius: 50%;
+        }
+        #left-hoop .rim { right: -28px; }
+        #right-hoop .rim { left: -28px; }
+
+        /* Ball */
+        .basketball {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #e67e22;
+            border-radius: 50%;
+            border: 1px solid #d35400;
+            box-shadow: 0 4px 5px rgba(0,0,0,0.3);
+            z-index: 5;
+        }
+        .basketball::before {
+            content: '';
+            position: absolute;
+            width: 100%; height: 2px;
+            background: #333;
+            top: 9px; left: 0;
+        }
+
+        /* Players */
+        .player {
+            position: absolute;
+            width: 24px;
+            height: 45px;
+            border-radius: 6px 6px 0 0;
+            transition: all 0.2s ease;
+            z-index: 3;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .player::after {
+            content: '';
+            position: absolute;
+            top: -16px; left: 4px;
+            width: 16px; height: 16px;
+            background: #fcd116;
+            border-radius: 50%;
+        }
+
+        .team1 { background-color: var(--p1-color); }
+        .team1::after { background: #ff7f50; } 
+        .team2 { background-color: var(--p2-color); }
+        .team2::after { background: #4b6584; }
+
+        .possession-glow {
+            outline: 3px solid #2ed573;
+            box-shadow: 0 0 15px #2ed573;
+        }
+
+        /* Typing Dashboard */
+        .typing-dock {
+            display: flex;
+            width: 900px;
+            margin-top: 20px;
+            gap: 40px;
+        }
+
+        .type-card {
+            flex: 1;
+            background: #2f3542;
+            padding: 15px 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            border-top: 6px solid #fff;
+        }
+
+        #p1-card { border-color: var(--p1-color); }
+        #p2-card { border-color: var(--p2-color); }
+
+        .role-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #a4b0be;
+        }
+
+        .action-indicator {
+            font-size: 0.9rem;
+            background: #57606f;
+            padding: 2px 10px;
+            border-radius: 10px;
+            display: inline-block;
+            margin: 5px 0;
+            font-weight: bold;
+        }
+
+        .word-to-type {
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 10px 0;
+            min-height: 40px;
+            color: #fff;
+        }
+
+        .input-progress {
+            font-size: 1.3rem;
+            color: #747d8c;
+            letter-spacing: 2px;
+            min-height: 25px;
+            border-bottom: 2px solid #57606f;
+            width: 70%;
+            margin: 0 auto;
+        }
+
+        .btn-start {
+            background: #ff4757;
+            color: #fff;
+            border: none;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(255, 71, 87, 0.4);
+            transition: all 0.2s;
+        }
+
+        .btn-start:hover {
+            background: #ff6b81;
+            transform: scale(1.05);
+        }
+
+        .announcement {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.8);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Typing Hoops Battle</h1>
+    <button class="btn-start" id="start-btn">Tip Off Match</button>
+
+    <div class="score-board">
+        <span style="color: var(--p1-color)">BLUE: <span id="p1-score">0</span></span>
+        <span style="color: #a4b0be; font-size: 1.2rem; align-self: center;">VS</span>
+        <span style="color: var(--p2-color)">GOLD: <span id="p2-score">0</span></span>
+    </div>
+
+    <div class="court">
+        <div class="announcement" id="game-alert">Press Start!</div>
+        
+        <div class="hoop-structure" id="left-hoop"><div class="rim"></div></div>
+        <div class="hoop-structure" id="right-hoop"><div class="rim"></div></div>
+
+        <div class="player team1" id="p1-guard" style="left: 240px; bottom: 280px;"></div>
+        <div class="player team1" id="p1-forward" style="left: 320px; bottom: 80px;"></div>
+        <div class="player team1" id="p1-center" style="left: 120px; bottom: 180px;"></div>
+
+        <div class="player team2" id="p2-guard" style="right: 240px; bottom: 280px;"></div>
+        <div class="player team2" id="p2-forward" style="right: 320px; bottom: 80px;"></div>
+        <div class="player team2" id="p2-center" style="right: 120px; bottom: 180px;"></div>
+
+        <div class="basketball" id="ball"></div>
+    </div>
+
+    <div class="typing-dock">
+        <div class="type-card" id="p1-card">
+            <div class="role-title" style="color: var(--p1-color)">BLUE TEAM (Letters A-Z)</div>
+            <div class="action-indicator" id="p1-action">STEAL</div>
+            <div class="word-to-type" id="p1-target">-</div>
+            <div class="input-progress" id="p1-progress"></div>
+        </div>
+
+        <div class="type-card" id="p2-card">
+            <div class="role-title" style="color: var(--p2-color)">GOLD TEAM (Numbers 0-9)</div>
+            <div class="action-indicator" id="p2-action">STEAL</div>
+            <div class="word-to-type" id="p2-target">-</div>
+            <div class="input-progress" id="p2-progress"></div>
+        </div>
+    </div>
+
+    <script>
+        // Player 1: 6 & 7 Letter Words
+        const p1Dictionary = [
+            "DRIBBLE", "REBOUND", "OFFENSE", "DEFENSE", "QUARTER", 
+            "FORWARD", "LAYUPS", "BLOCKS", "STEALS", "TIMEOUT", 
+            "ASSIST", "HOOPIN", "JERSEY"
+        ];
+
+        // Player 2: 6 & 7 Digit Numbers
+        const p2Dictionary = [
+            "6667776", "7162736", "6472817", "7766776", "1672746", 
+            "6076076", "7676767", "666666", "7777777", "6767676",
+            "123456", "7654321", "611722"
+        ];
+
+        let gameRunning = false;
+        let scores = { p1: 0, p2: 0 };
+        let currentPossession = 'p1'; 
+        
+        let ball = { x: 450, y: 200, vx: 0, vy: 0, targetX: 450, targetY: 200, isShooting: false, arcadeTimer: 0 };
+
+        const locations = {
+            'p1-guard': {x: 240, y: 280}, 'p1-forward': {x: 320, y: 80}, 'p1-center': {x: 120, y: 180},
+            'p2-guard': {x: 636, y: 280}, 'p2-forward': {x: 556, y: 80}, 'p2-center': {x: 756, y: 180},
+            'hoop-left': {x: 35, y: 165}, 'hoop-right': {x: 840, y: 165}
+        };
+
+        let currentHolder = 'p1-guard';
+
+        const state = {
+            p1: { current: "", target: "", action: "PASS", targetEl: document.getElementById('p1-target'), progEl: document.getElementById('p1-progress'), scoreEl: document.getElementById('p1-score'), actionEl: document.getElementById('p1-action'), dict: p1Dictionary },
+            p2: { current: "", target: "", action: "STEAL", targetEl: document.getElementById('p2-target'), progEl: document.getElementById('p2-progress'), scoreEl: document.getElementById('p2-score'), actionEl: document.getElementById('p2-action'), dict: p2Dictionary }
+        };
+
+        const ballEl = document.getElementById('ball');
+        const alertEl = document.getElementById('game-alert');
+        const startBtn = document.getElementById('start-btn');
+
+        function generateWord(pKey) {
+            if (currentPossession === pKey) {
+                state[pKey].action = (currentHolder.includes('center') || currentHolder.includes('forward')) ? "SHOOT" : "PASS";
+            } else {
+                state[pKey].action = "STEAL";
+            }
+            state[pKey].actionEl.textContent = state[pKey].action;
+
+            const list = state[pKey].dict;
+            state[pKey].target = list[Math.floor(Math.random() * list.length)];
+            state[pKey].current = "";
+            renderWord(pKey);
+        }
+
+        function renderWord(pKey) {
+            state[pKey].targetEl.textContent = state[pKey].target;
+            state[pKey].progEl.textContent = state[pKey].current || "Type!";
+        }
+
+        function updatePossessionGlow() {
+            document.querySelectorAll('.player').forEach(p => p.classList.remove('possession-glow'));
+            if(!ball.isShooting && locations[currentHolder]) {
+                document.getElementById(currentHolder).classList.add('possession-glow');
+            }
+        }
+
+        function handleTurnCompletion(pKey) {
+            const currentAction = state[pKey].action;
+
+            if (currentAction === "STEAL") {
+                currentPossession = pKey;
+                currentHolder = pKey === 'p1' ? 'p1-guard' : 'p2-guard';
+                alertEl.textContent = "STOLEN!";
+                setTimeout(() => alertEl.textContent = "", 800);
+                snapBallToHolder();
+            } 
+            else if (currentAction === "PASS") {
+                if (currentHolder.includes('guard')) {
+                    currentHolder = pKey === 'p1' ? 'p1-forward' : 'p2-forward';
+                } else {
+                    currentHolder = pKey === 'p1' ? 'p1-center' : 'p2-center';
+                }
+                snapBallToHolder();
+            } 
+            else if (currentAction === "SHOOT") {
+                ball.isShooting = true;
+                const targetHoop = pKey === 'p1' ? 'hoop-right' : 'hoop-left';
+                ball.targetX = locations[targetHoop].x;
+                ball.targetY = locations[targetHoop].y;
+                
+                ball.vx = (ball.targetX - ball.x) / 30;
+                ball.vy = -8; 
+                alertEl.textContent = "UP FOR THE SHOT!";
+            }
+
+            generateWord('p1');
+            generateWord('p2');
+            updatePossessionGlow();
+        }
+
+        function snapBallToHolder() {
+            if(locations[currentHolder]) {
+                ball.x = locations[currentHolder].x + 4;
+                ball.y = 400 - locations[currentHolder].y - 25; 
+                ball.targetX = ball.x;
+                ball.targetY = ball.y;
+            }
+        }
+
+        function scorePoint(team) {
+            scores[team] += 2;
+            state.p1.scoreEl.textContent = scores.p1;
+            state.p2.scoreEl.textContent = scores.p2;
+            alertEl.textContent = "IT'S GOOD! +2";
+            
+            gameRunning = false;
+            setTimeout(() => {
+                alertEl.textContent = "Tip Off!";
+                resetToMidfield(team === 'p1' ? 'p2' : 'p1'); 
+            }, 1500);
+        }
+
+        function missShot() {
+            alertEl.textContent = "BRICK! REBOUND!";
+            ball.isShooting = false;
+            currentPossession = currentPossession === 'p1' ? 'p2' : 'p1';
+            currentHolder = currentPossession === 'p1' ? 'p1-guard' : 'p2-guard';
+            snapBallToHolder();
+            generateWord('p1');
+            generateWord('p2');
+            updatePossessionGlow();
+            setTimeout(() => alertEl.textContent = "", 1000);
+        }
+
+        function resetToMidfield(nextPossession) {
+            gameRunning = true;
+            currentPossession = nextPossession;
+            currentHolder = nextPossession === 'p1' ? 'p1-guard' : 'p2-guard';
+            ball.isShooting = false;
+            snapBallToHolder();
+            generateWord('p1');
+            generateWord('p2');
+            updatePossessionGlow();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            const key = e.key;
+
+            // Player 1 (A-Z)
+            if (/^[a-zA-Z]$/.test(key)) {
+                const upperKey = key.toUpperCase();
+                const expectedChar = state.p1.target[state.p1.current.length];
+                
+                if (upperKey === expectedChar) {
+                    state.p1.current += upperKey;
+                    renderWord('p1');
+                    if (state.p1.current === state.p1.target) {
+                        handleTurnCompletion('p1');
+                    }
+                } else {
+                    state.p1.current = ""; 
+                    renderWord('p1');
+                }
+            }
+
+            // Player 2 (0-9)
+            if (/^[0-9]$/.test(key)) {
+                const expectedChar = state.p2.target[state.p2.current.length];
+                
+                if (key === expectedChar) {
+                    state.p2.current += key;
+                    renderWord('p2');
+                    if (state.p2.current === state.p2.target) {
+                        handleTurnCompletion('p2');
+                    }
+                } else {
+                    state.p2.current = ""; 
+                    renderWord('p2');
+                }
+            }
+        });
+
+        function engineLoop() {
+            if (gameRunning) {
+                if (ball.isShooting) {
+                    ball.vy += 0.35; 
+                    ball.x += ball.vx;
+                    ball.y += ball.vy;
+
+                    let targetPixelY = 400 - ball.targetY;
+                    let distanceToTarget = Math.hypot(ball.x - ball.targetX, ball.y - targetPixelY);
+
+                    if (distanceToTarget < 15) {
+                        if (Math.random() > 0.3) {
+                            scorePoint(currentPossession);
+                        } else {
+                            missShot();
+                        }
+                    } else if (ball.y > 400) {
+                        missShot();
+                    }
+                } else {
+                    ball.arcadeTimer += 0.2;
+                    if (locations[currentHolder]) {
+                        ball.x = locations[currentHolder].x + 4;
+                        ball.y = (400 - locations[currentHolder].y - 20) + Math.sin(ball.arcadeTimer) * 5;
+                    }
+                }
+
+                ballEl.style.left = `${ball.x}px`;
+                ballEl.style.top = `${ball.y}px`;
+            }
+            requestAnimationFrame(engineLoop);
+        }
+
+        startBtn.addEventListener('click', () => {
+            scores.p1 = 0; scores.p2 = 0;
+            state.p1.scoreEl.textContent = "0";
+            state.p2.scoreEl.textContent = "0";
+            startBtn.disabled = true;
+            resetToMidfield('p1');
+        });
+
+        requestAnimationFrame(engineLoop);
+    </script>
+</body>
+</html>
